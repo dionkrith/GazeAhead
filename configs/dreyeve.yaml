@@ -1,0 +1,9 @@
+# GazeAhead configuration for DR(eye)VE. Shared defaults in configs/base.yaml.
+
+data_root: ./data/dreyeve   # expects DReyeVE_training/training/ and DReyeVE_test/test/ (plain unzip layout)
+out_dir: ./checkpoints/dreyeve
+gazeahead_ckpt: ./checkpoints/dreyeve_gazeahead_best.pt   # checkpoint to load for evaluation (see README pretrained checkpoints)
+
+context_offsets: [7, 6, 5, 4, 3, 2, 1, 0]   # 8 consecutive grid-step frames, ~4.2s of observed history
+step_offsets: [1, 2, 3]   # grid-steps ahead: ~0.6s / ~1.2s / ~1.8s
+stride: 1   # train/val window stride (test is always dense)

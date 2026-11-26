@@ -1,0 +1,37 @@
+# Shared defaults, merged under each configs/<dataset>.yaml (that file's own values win on conflict).
+
+# ---- Paths ----
+vjepa2_dir: ../Drive-JEPA/navsim_v1/vjepa2   # path to V-JEPA2 inside Drive-JEPA's clone (see README setup) --
+                                              # NOT a pip install; models/encoder.py's docstring explains why
+checkpoint_path: ./checkpoints/vitl_merge_3dataset_e50.pt   # Drive-JEPA pretrained encoder checkpoint (see README setup)
+
+# ---- Context / horizon geometry ----
+img_size: [256, 512]
+
+# ---- Architecture ----
+hidden_channels: 128           # decoder latent dimension
+convlstm_kernel_size: 3
+multi_depth_layers: null        # e.g. [5, 11, 17, 23] to tap intermediate encoder blocks instead of
+                                 # only the final layer; null uses the final layer only
+future_rollout_mode: residual   # 'repeat' or 'residual' -- see models/decoder.py
+
+# ---- LoRA ----
+use_lora: true
+lora_rank: 8
+lora_alpha: 16
+lora_dropout: 0.05
+
+# ---- Training ----
+num_workers: 8
+batch_size: 8
+lr_base: 1.0e-4
+weight_decay: 1.0e-4
+max_epochs: 100
+val_check_interval: 1.0
+patience: 5
+min_delta: 0.001
+amp: false
+val_all_steps: true   # checkpoint selection averages KLdiv/CC across all horizons
+
+# ---- Evaluation ----
+output: null   # optional path to also write a results .txt

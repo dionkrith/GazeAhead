@@ -1,0 +1,17 @@
+torch==2.8.0
+torchvision==0.23.0
+accelerate==1.10.1
+peft==0.17.1
+transformers==4.57.6
+numpy
+opencv-python
+Pillow
+scipy
+timm
+einops
+tqdm
+omegaconf
+huggingface_hub
+
+# The V-JEPA2 video encoder is a separate dependency, not pip-installable from this file.
+# See README.md for how to get it and install its own requirements.

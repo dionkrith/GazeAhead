@@ -1,0 +1,148 @@
+"""Evaluates a trained GazeAheadNetwork checkpoint on TrafficGaze at one horizon (--eval_horizon 15/30/45)."""
+import argparse
+import os
+import sys
+
+import torch
+from torch.utils.data import Dataset, DataLoader
+from torchvision import transforms
+from PIL import Image
+from tqdm import tqdm
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from common.config import load_config
+from common.metrics import subsample
+from common.scorer import FixationScorer
+from datasets.trafficgaze import (
+    scan_split, frame_path, fixation_points, native_targets, IMAGENET_MEAN, IMAGENET_STD, GT_SHAPE,
+)
+from models.gaze_model import GazeAheadNetwork
+
+_HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+class TrafficGazeSingleHorizonTestDataset(Dataset):
+    """Built directly from scan_split()/an explicit horizon loop (not the training dataset class),
+    so this run's sample count matches exactly what a dedicated single-horizon evaluation at
+    eval_horizon would produce."""
+
+    def __init__(self, data_root, eval_horizon, context_offsets, img_size=(256, 512)):
+        self.root = data_root
+        self.eval_horizon = eval_horizon
+        self.context_offsets = tuple(context_offsets)
+        self.img_size = tuple(img_size)
+        self.img_transform = transforms.Compose([
+            transforms.Resize(self.img_size),
+            transforms.ToTensor(),
+            transforms.Normalize(IMAGENET_MEAN, IMAGENET_STD),
+        ])
+        self.camera, self.labeled = scan_split(data_root, 'test')
+        self.index = self._build_index()
+        print(f"TrafficGazeSingleHorizonTestDataset: {len(self.camera)} videos, "
+              f"{len(self.index)} usable examples at eval_horizon={eval_horizon}")
+
+    def _build_index(self):
+        min_pos = max(self.context_offsets)
+        index = []
+        for vid in sorted(self.labeled):
+            cam = self.camera[vid]
+            for context_end_pos in range(min_pos, len(cam), 1):   # test is always dense (stride 1)
+                target_pos = context_end_pos + self.eval_horizon
+                if target_pos >= len(cam):
+                    break
+                target_frame_id = cam[target_pos]
+                if target_frame_id not in self.labeled[vid]:
+                    continue
+                if len(fixation_points(self.root, vid, target_frame_id)[0]) == 0:
+                    continue
+                index.append((vid, context_end_pos, target_pos))
+        return index
+
+    def __len__(self):
+        return len(self.index)
+
+    def _load_frame(self, video_id, frame_id):
+        return self.img_transform(Image.open(frame_path(self.root, video_id, frame_id)).convert('RGB'))
+
+    def __getitem__(self, idx):
+        video_id, context_end_pos, target_pos = self.index[idx]
+        cam = self.camera[video_id]
+        context_frame_ids = [cam[context_end_pos - off] for off in self.context_offsets]
+        clip = torch.stack([self._load_frame(video_id, fid) for fid in context_frame_ids], dim=1)
+        target_frame_id = cam[target_pos]
+        heat, fix = native_targets(self.root, video_id, target_frame_id)
+        return clip, heat, fix
+
+
+@torch.no_grad()
+def evaluate(args, eval_horizon, limit=0):
+    device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+
+    step_offsets = list(args.step_offsets)
+    assert eval_horizon in step_offsets, (
+        f"eval_horizon={eval_horizon} not in step_offsets={step_offsets}"
+    )
+    step_index = step_offsets.index(eval_horizon)
+    num_future_steps = len(step_offsets)
+
+    test_dataset = TrafficGazeSingleHorizonTestDataset(
+        args.data_root, eval_horizon, args.context_offsets, img_size=tuple(args.img_size))
+    loader = DataLoader(subsample(test_dataset, limit), batch_size=args.batch_size, shuffle=False,
+                         num_workers=args.num_workers, pin_memory=True)
+
+    model = GazeAheadNetwork(
+        vjepa2_dir=args.vjepa2_dir,
+        checkpoint_path=args.checkpoint_path,
+        img_size=tuple(args.img_size),
+        freeze_encoder=True,
+        hidden_channels=args.get('hidden_channels', 128),
+        num_future_steps=num_future_steps,
+        convlstm_kernel_size=args.get('convlstm_kernel_size', 3),
+        multi_depth_layers=args.get('multi_depth_layers', None),
+        future_rollout_mode=args.get('future_rollout_mode', 'residual'),
+        use_lora=args.use_lora,
+        lora_rank=args.lora_rank,
+        lora_alpha=args.lora_alpha,
+        lora_dropout=args.lora_dropout,
+    ).to(device)
+
+    ckpt = torch.load(args.gazeahead_ckpt, map_location=device)
+    model.forecaster.load_state_dict(ckpt["forecaster_state_dict"])
+    if args.use_lora:
+        from peft import set_peft_model_state_dict
+        set_peft_model_state_dict(model.encoder, ckpt["encoder_lora_state_dict"], adapter_name="default")
+    model.eval()
+
+    scorer = FixationScorer(native_size=GT_SHAPE)
+    native_size = None
+    for clip, gt, fix in tqdm(loader, desc=f"Evaluating h={eval_horizon}"):
+        clip, gt, fix = clip.to(device), gt.to(device), fix.to(device)
+        out = model(clip)
+        assert out.shape[1] == num_future_steps, (
+            f"expected {num_future_steps} rollout steps, got {out.shape[1]} -- gazeahead_ckpt and "
+            f"step_offsets disagree"
+        )
+        native_size = tuple(out.shape[-2:])
+        out = torch.sigmoid(out[:, step_index])
+        scorer.update(out, gt, fix)
+
+    scorer.report(f"GazeAhead TrafficGaze h={eval_horizon} test (step {step_index} of {num_future_steps}-step checkpoint)",
+                  pred_native_size=native_size)
+    if args.output:
+        scorer.write(args.output, [f"gazeahead_ckpt: {args.gazeahead_ckpt}", f"data_root: {args.data_root}",
+                                    f"eval_horizon: {eval_horizon}", f"step_offsets: {step_offsets}"])
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--eval_horizon', type=int, required=True)
+    parser.add_argument('--limit', type=int, default=0)
+    parsed = parser.parse_args()
+
+    args = load_config(os.path.join(_HERE, '..', 'configs', 'trafficgaze.yaml'))
+    evaluate(args, parsed.eval_horizon, limit=parsed.limit)
+
+
+if __name__ == '__main__':
+    main()

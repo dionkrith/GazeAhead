@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+*.pyo
+.ipynb_checkpoints/
+
+# data and checkpoints are large and environment-specific -- never commit them
+data/
+checkpoints/
+*.pt
+*.pth
+
+tests/
+
+# editor/OS cruft
+.vscode/
+.idea/
+.DS_Store
