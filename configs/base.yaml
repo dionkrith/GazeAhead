@@ -11,8 +11,7 @@ img_size: [256, 512]
 # ---- Architecture ----
 hidden_channels: 128           # decoder latent dimension
 convlstm_kernel_size: 3
-multi_depth_layers: null        # e.g. [5, 11, 17, 23] to tap intermediate encoder blocks instead of
-                                 # only the final layer; null uses the final layer only
+multi_depth_layers: [5, 11, 17, 23]   # encoder blocks whose outputs are fused; null = final layer only
 future_rollout_mode: residual   # 'repeat' or 'residual' -- see models/decoder.py
 
 # ---- LoRA ----

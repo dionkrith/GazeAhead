@@ -106,8 +106,8 @@ class RecurrentGazeForecaster(nn.Module):
       'residual' (paper's recurrent future gaze forecasting, Section 3.4): the latent state itself
           evolves instead -- state_0 = context_summary,
           (h_k, c_k) = ConvLSTM(state_{k-1}, h_{k-1}, c_{k-1}),
-          state_k = state_{k-1} + sigmoid(gate_logits_k) * residual_update_conv(h_k),
-          decoded as D(state_k) instead of D(h_k). gate_logits_k is a learned per-step scalar passed
+          state_k = state_{k-1} + sigmoid(alpha_raw_k) * delta_proj(h_k),
+          decoded as D(state_k) instead of D(h_k). alpha_raw_k is a learned per-step scalar passed
           through sigmoid to keep each step's update bounded in (0, 1) (the paper's alpha_k).
 
     multi_depth_layers (default None): when the encoder is built with matching out_layers, this
@@ -129,13 +129,13 @@ class RecurrentGazeForecaster(nn.Module):
         self.future_rollout_mode = future_rollout_mode
 
         proj_in_channels = in_channels * len(self.multi_depth_layers) if self.multi_depth_layers else in_channels
-        self.fuse_proj = nn.Sequential(
+        self.proj = nn.Sequential(
             nn.Conv2d(proj_in_channels, hidden_channels, kernel_size=1),
             nn.GroupNorm(min(32, hidden_channels), hidden_channels),
             nn.GELU(),
         )
-        self.temporal_pos_embed = nn.Parameter(torch.zeros(1, max_T, hidden_channels))
-        nn.init.trunc_normal_(self.temporal_pos_embed, std=0.02)
+        self.temporal_pos = nn.Parameter(torch.zeros(1, max_T, hidden_channels))
+        nn.init.trunc_normal_(self.temporal_pos, std=0.02)
         self.temporal_blocks = nn.ModuleList([
             TemporalSelfAttentionBlock(hidden_channels, num_heads, dropout=dropout) for _ in range(num_attn_layers)
         ])
@@ -143,10 +143,10 @@ class RecurrentGazeForecaster(nn.Module):
         self.future_convlstm = ConvLSTMCell(hidden_channels, hidden_channels, kernel_size=convlstm_kernel_size)
 
         if self.future_rollout_mode == 'residual':
-            self.residual_update_conv = nn.Conv2d(hidden_channels, hidden_channels, kernel_size=3, padding=1)
-            self.gate_logits = nn.Parameter(torch.zeros(num_future_steps))
+            self.delta_proj = nn.Conv2d(hidden_channels, hidden_channels, kernel_size=3, padding=1)
+            self.alpha_raw = nn.Parameter(torch.zeros(num_future_steps))
 
-        self.spatial_decoder = SpatialGazeDecoder(hidden_channels)
+        self.output_conv = SpatialGazeDecoder(hidden_channels)
 
     def forward(self, tokens_seq):
         """tokens_seq: (B, Tp, in_channels, Hp, Wp) if multi_depth_layers is None, else
@@ -158,16 +158,16 @@ class RecurrentGazeForecaster(nn.Module):
         else:
             B, Tp, C, Hp, Wp = tokens_seq.shape
 
-        fused_frames = [self.fuse_proj(tokens_seq[:, t]) for t in range(Tp)]
+        fused_frames = [self.proj(tokens_seq[:, t]) for t in range(Tp)]
         x = torch.stack(fused_frames, dim=1)   # (B, Tp, hidden, Hp, Wp)
         _, T, Ch, H, W = x.shape
 
-        assert T <= self.temporal_pos_embed.shape[1], (
-            f"sequence length {T} exceeds max_T={self.temporal_pos_embed.shape[1]} the head was built with"
+        assert T <= self.temporal_pos.shape[1], (
+            f"sequence length {T} exceeds max_T={self.temporal_pos.shape[1]} the head was built with"
         )
 
         x = x.permute(0, 3, 4, 1, 2).reshape(B * H * W, T, Ch)
-        x = x + self.temporal_pos_embed[:, :T]
+        x = x + self.temporal_pos[:, :T]
         for block in self.temporal_blocks:
             x = block(x)
 
@@ -179,13 +179,13 @@ class RecurrentGazeForecaster(nn.Module):
             for _ in range(self.num_future_steps):
                 # context_summary re-fed every step; only (h, c) evolves
                 h, c = self.future_convlstm(context_summary, h, c)
-                heatmaps.append(self.spatial_decoder(h))
+                heatmaps.append(self.output_conv(h))
         else:   # 'residual' -- the latent state evolves; the ConvLSTM is fed the PREVIOUS state
             latent_state = context_summary
             for k in range(self.num_future_steps):
                 h, c = self.future_convlstm(latent_state, h, c)
-                residual_update = self.residual_update_conv(h)
-                gate_k = torch.sigmoid(self.gate_logits[k])
+                residual_update = self.delta_proj(h)
+                gate_k = torch.sigmoid(self.alpha_raw[k])
                 latent_state = latent_state + gate_k * residual_update
-                heatmaps.append(self.spatial_decoder(latent_state))
+                heatmaps.append(self.output_conv(latent_state))
         return torch.stack(heatmaps, dim=1)   # (B, num_future_steps, 1, Hp*8, Wp*8)

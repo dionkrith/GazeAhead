@@ -64,14 +64,16 @@ def load_encoder(checkpoint_path, num_context_frames=NUM_CONTEXT_FRAMES, resolut
     if num_context_frames % 2 != 0:
         raise ValueError(f"num_context_frames={num_context_frames} must be even (tubelet_size=2)")
     init_module = _import_init_module()
-    return init_module(
+    encoder = init_module(
         resolution=resolution,
         checkpoint=checkpoint_path,
         model_kwargs=_ENCODER_MODEL_KWARGS,
         wrapper_kwargs={"img_as_video_nframes": num_context_frames},
         register_prehook=False,
-        out_layers=out_layers,
     )
+    if out_layers:
+        encoder.out_layers = list(out_layers)
+    return encoder
 
 
 def apply_lora(encoder, rank=8, alpha=16, dropout=0.05):
