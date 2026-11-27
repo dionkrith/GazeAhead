@@ -13,6 +13,7 @@ tqdm
 omegaconf
 huggingface_hub
 matplotlib
+jupyter
 
 # The V-JEPA2 video encoder is a separate dependency, not pip-installable from this file.
 # See README.md for how to get it and install its own requirements.
