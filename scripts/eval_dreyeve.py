@@ -44,8 +44,8 @@ class DReyeVESingleHorizonTestDataset(Dataset):
             transforms.Normalize(IMAGENET_MEAN, IMAGENET_STD),
         ])
         self.index = self._build_index()
-        print(f"DReyeVESingleHorizonTestDataset: {len(self.camera_frames)} videos, "
-              f"{len(self.index)} usable examples at eval_horizon={eval_horizon}")
+        print(f"DR(eye)VE test: {len(self.camera_frames)} videos, {len(self.index)} examples "
+              f"(horizon +{eval_horizon * 0.6:.1f} s)")
 
     def _build_index(self):
         min_context_end_pos = max(self.context_offsets)

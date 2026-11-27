@@ -65,8 +65,7 @@ class BDDADataset(Dataset):
             transforms.Normalize(IMAGENET_MEAN, IMAGENET_STD),
         ])
         self.index = self._build_index()
-        print(f"BDDADataset ({self.split_dir}): {len(self.camera_timestamps)} videos, "
-              f"{len(self.index)} usable examples, step_offsets={self.step_offsets}")
+        print(f"BDD-A {self.split}: {len(self.camera_timestamps)} videos, {len(self.index)} examples")
 
     def _build_index(self):
         min_context_end_pos = max(self.context_offsets)

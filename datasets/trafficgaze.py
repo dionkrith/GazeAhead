@@ -126,7 +126,7 @@ class TrafficGazeDataset(Dataset):
                     continue
                 context_frame_ids = [cam[context_end_pos - off] for off in self.context_offsets]
                 index.append((vid, context_frame_ids, target_frame_ids))
-        print(f"TrafficGazeDataset ({self.split}): {len(self.labeled)} videos, {len(index)} usable examples"
+        print(f"TrafficGaze {self.split}: {len(self.labeled)} videos, {len(index)} examples"
               f" | skipped {skipped_no_fix} without fixations | videos with non-contiguous frame ids: {gappy}")
         return index
 

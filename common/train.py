@@ -40,14 +40,10 @@ def train(args, train_dataset, val_dataset):
         lora_dropout=args.lora_dropout,
     ).to(device)
 
-    trainable_named_params = [(name, p) for name, p in model.named_parameters() if p.requires_grad]
-    print("\nTrainable parameters:")
-    for name, p in trainable_named_params:
-        print(f"  {name:70s} {p.numel():,}")
-    trainable_params = [p for _, p in trainable_named_params]
+    trainable_params = [p for p in model.parameters() if p.requires_grad]
     total = sum(p.numel() for p in model.parameters())
     trainable_total = sum(p.numel() for p in trainable_params)
-    print(f"\nTrainable params: {trainable_total:,} of {total:,} total\n")
+    print(f"Trainable params: {trainable_total:,} of {total:,} total")
 
     if args.use_lora:
         encoder_trainable = [name for name, p in model.encoder.named_parameters() if p.requires_grad]

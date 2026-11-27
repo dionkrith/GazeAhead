@@ -48,8 +48,8 @@ class BDDASingleHorizonTestDataset(Dataset):
             transforms.Normalize(IMAGENET_MEAN, IMAGENET_STD),
         ])
         self.index = self._build_index()
-        print(f"BDDASingleHorizonTestDataset: {len(self.camera_timestamps)} videos, "
-              f"{len(self.index)} usable examples at eval_horizon={eval_horizon}")
+        print(f"BDD-A test: {len(self.camera_timestamps)} videos, {len(self.index)} examples "
+              f"(horizon +{eval_horizon / 30:.1f} s)")
 
     def _build_index(self):
         min_context_end_pos = max(self.context_offsets)

@@ -89,8 +89,7 @@ class DReyeVEDataset(Dataset):
             transforms.Normalize(IMAGENET_MEAN, IMAGENET_STD),
         ])
         self.index = self._build_index()
-        print(f"DReyeVEDataset ({self.split_dir}): {len(self.camera_frames)} videos, "
-              f"{len(self.index)} usable examples, step_offsets={self.step_offsets}")
+        print(f"DR(eye)VE {self.split}: {len(self.camera_frames)} videos, {len(self.index)} examples")
 
     def _build_index(self):
         min_context_end_pos = max(self.context_offsets)

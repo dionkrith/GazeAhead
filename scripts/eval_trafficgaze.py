@@ -39,8 +39,8 @@ class TrafficGazeSingleHorizonTestDataset(Dataset):
         ])
         self.camera, self.labeled = scan_split(data_root, 'test')
         self.index = self._build_index()
-        print(f"TrafficGazeSingleHorizonTestDataset: {len(self.camera)} videos, "
-              f"{len(self.index)} usable examples at eval_horizon={eval_horizon}")
+        print(f"TrafficGaze test: {len(self.camera)} videos, {len(self.index)} examples "
+              f"(horizon +{eval_horizon / 30:.1f} s)")
 
     def _build_index(self):
         min_pos = max(self.context_offsets)

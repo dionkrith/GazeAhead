@@ -1,4 +1,6 @@
 """Loads the pretrained V-JEPA2 video encoder and applies LoRA to its attention projections."""
+import contextlib
+import io
 import os
 import sys
 
@@ -64,13 +66,14 @@ def load_encoder(checkpoint_path, num_context_frames=NUM_CONTEXT_FRAMES, resolut
     if num_context_frames % 2 != 0:
         raise ValueError(f"num_context_frames={num_context_frames} must be even (tubelet_size=2)")
     init_module = _import_init_module()
-    encoder = init_module(
-        resolution=resolution,
-        checkpoint=checkpoint_path,
-        model_kwargs=_ENCODER_MODEL_KWARGS,
-        wrapper_kwargs={"img_as_video_nframes": num_context_frames},
-        register_prehook=False,
-    )
+    with contextlib.redirect_stdout(io.StringIO()):   # init_module prints the whole ViT architecture
+        encoder = init_module(
+            resolution=resolution,
+            checkpoint=checkpoint_path,
+            model_kwargs=_ENCODER_MODEL_KWARGS,
+            wrapper_kwargs={"img_as_video_nframes": num_context_frames},
+            register_prehook=False,
+        )
     if out_layers:
         encoder.out_layers = list(out_layers)
     return encoder
