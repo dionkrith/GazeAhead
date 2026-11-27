@@ -21,6 +21,7 @@ GazeAhead/
 │   ├── trafficgaze.py
 │   └── dreyeve.py
 ├── models/      # GazeAheadNetwork: V-JEPA2 encoder + recurrent gaze forecaster
+├── notebooks/   # inference demo
 └── scripts/     # one train/eval script pair per dataset
     ├── train_bdda.py
     ├── train_trafficgaze.py
@@ -169,6 +170,11 @@ python scripts/eval_dreyeve.py     --eval_horizon 1    # repeat with 2, 3
 
 Each script reports KL-divergence, CC and SIM. TrafficGaze additionally reports NSS, AUC-Judd
 and AUC-Borji.
+
+## Inference demo
+
+`notebooks/inference.ipynb` runs a released checkpoint on a few test examples of one dataset
+and plots the last observed frame, the future ground truth and the prediction.
 
 ## License
 
