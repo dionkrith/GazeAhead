@@ -10,10 +10,13 @@ _vjepa2_import_ready = False
 
 
 def init_vjepa2_import(vjepa2_dir):
-    """Call once, before load_encoder(), with the path to your cloned V-JEPA2 repository itself
-    (e.g. /path/to/vjepa2). vjepa2 isn't pip-installable (its own setup.py declares no packages)
-    and its internal code imports itself with bare names like `import src...`, so both the clone's
-    own folder and its parent must be added to sys.path for `from vjepa2.evals...` to resolve."""
+    """Adds the V-JEPA2 clone and its parent folder to sys.path; call before load_encoder().
+
+    V-JEPA2 is not pip-installable and imports itself by name, so it is imported from the clone.
+
+    Args:
+        vjepa2_dir: path to the clone; the folder must be named `vjepa2`.
+    """
     global _vjepa2_import_ready
     if not os.path.isdir(vjepa2_dir):
         raise FileNotFoundError(
@@ -36,8 +39,7 @@ def init_vjepa2_import(vjepa2_dir):
 def _import_init_module():
     if not _vjepa2_import_ready:
         raise RuntimeError(
-            "init_vjepa2_import(vjepa2_dir) must be called before load_encoder() -- see "
-            "this module's docstring and the repo README's setup instructions."
+            "init_vjepa2_import(vjepa2_dir) must be called before load_encoder()."
         )
     from vjepa2.evals.image_classification_frozen.modelcustom.vit_encoder import init_module
     return init_module
@@ -59,10 +61,12 @@ _ENCODER_MODEL_KWARGS = {
 
 def load_encoder(checkpoint_path, num_context_frames=NUM_CONTEXT_FRAMES, resolution=(256, 512),
                   out_layers=None):
-    """out_layers (default None): block indices (0-based) to tap for intermediate outputs -- see
-    VisionTransformer.forward in vjepa2/src/models/vision_transformer.py, which returns a list of
-    len(out_layers) normed tensors instead of one final tensor when this is set. None (default)
-    returns the final-layer tensor only."""
+    """Loads the pretrained V-JEPA2 ViT-L encoder.
+
+    Args:
+        out_layers: 0-based block indices to tap; the encoder then returns a list of their
+            normed outputs instead of the final-layer tensor.
+    """
     if num_context_frames % 2 != 0:
         raise ValueError(f"num_context_frames={num_context_frames} must be even (tubelet_size=2)")
     init_module = _import_init_module()
@@ -80,12 +84,7 @@ def load_encoder(checkpoint_path, num_context_frames=NUM_CONTEXT_FRAMES, resolut
 
 
 def apply_lora(encoder, rank=8, alpha=16, dropout=0.05):
-    """LoRA on the packed QKV projection of every attention block. With use_rope=True (set above),
-    each block's attention module has a single self.qkv = nn.Linear(dim, dim*3), so
-    target_modules=["qkv"] adapts Q, K and V jointly as one packed low-rank update -- this is not
-    separable into Q/V-only without a custom LoRA layer that splits the packed weight.
-
-    The attention output projection and the MLP are left untouched; only qkv is adapted."""
+    """Injects LoRA into the packed `qkv` projection of every attention block (the rest is untouched)."""
     from peft import LoraConfig, inject_adapter_in_model
     lora_config = LoraConfig(
         r=rank, lora_alpha=alpha, lora_dropout=dropout,

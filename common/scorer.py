@@ -1,4 +1,4 @@
-"""Scoring accumulators used by the evaluation scripts."""
+"""Metric accumulators for the evaluation scripts."""
 import os
 
 import torch
@@ -10,8 +10,7 @@ class HeatmapScorer:
     """KL / CC / SIM against the native-resolution ground truth (BDD-A, DR(eye)VE)."""
 
     def __init__(self, native_size):
-        """native_size: (H, W) of the dataset's native gazemap grid; predictions are resized to it
-        once (bilinear) before scoring."""
+        """native_size: (H, W) of the native gazemap; predictions are resized to it before scoring."""
         self.native_size = native_size
         self.metrics = (("kldiv", kldiv), ("cc", cc), ("sim", sim))
         self.sums = {name: 0.0 for name, _ in self.metrics}

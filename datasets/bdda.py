@@ -19,9 +19,7 @@ _NAME_RE = re.compile(r'^(.+)_(\d{5})\.jpg$')
 
 
 def scan_camera_and_gaze_timestamps(split_dir):
-    """{video_id: sorted timestamps} for camera_images/, {video_id: set(timestamps)} for
-    gazemap_images/ -- NOT intersected; gaze is checked by set membership wherever a caller
-    actually needs it, not pre-filtered here."""
+    """Returns ({video_id: sorted camera timestamps}, {video_id: set of gazemap timestamps})."""
     cam_dir = os.path.join(split_dir, 'camera_images')
     gaze_dir = os.path.join(split_dir, 'gazemap_images')
 
@@ -45,9 +43,7 @@ def scan_camera_and_gaze_timestamps(split_dir):
 
 
 class BDDADataset(Dataset):
-    """8 context frames, position-spaced to approximate 0.5s of observed history (offsets given
-    explicitly, e.g. (15,13,11,9,6,4,2,0) reaching exactly t-15) -> one gaze heatmap per horizon in
-    step_offsets (e.g. [15, 30, 45] for a model trained at 0.5/1.0/1.5s @ 30fps)."""
+    """Context frames at context_offsets -> one gaze heatmap per frame offset in step_offsets."""
 
     def __init__(self, data_root, split, context_offsets, step_offsets,
                  img_size=(256, 512), stride=1):

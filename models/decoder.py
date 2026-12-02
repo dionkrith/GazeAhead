@@ -27,8 +27,7 @@ class ConvLSTMCell(nn.Module):
 
 
 class TemporalSelfAttentionBlock(nn.Module):
-    """Standard pre-norm transformer block, applied over the temporal axis only (paper Eq. for the
-    L_T temporal transformer blocks in Section 3.3)."""
+    """Post-norm transformer block applied over the temporal axis."""
 
     def __init__(self, dim, num_heads, dropout=0.1):
         super().__init__()
@@ -52,8 +51,7 @@ class TemporalSelfAttentionBlock(nn.Module):
 
 
 class UpsampleRefineBlock(nn.Module):
-    """One stage of the spatial decoder: 2x bilinear upsample -> conv -> GroupNorm -> GELU -> conv
-    -> GroupNorm, with a residual add around the second conv/norm, then a final GELU."""
+    """Decoder stage: 2x bilinear upsample, conv-norm-GELU, then conv-norm with a residual add and GELU."""
 
     def __init__(self, c_in, c_out):
         super().__init__()
@@ -74,9 +72,7 @@ class UpsampleRefineBlock(nn.Module):
 
 
 class SpatialGazeDecoder(nn.Module):
-    """The shared decoder D (paper Section 3.4): four learned 2x upsampling stages (16x32 -> 32x64
-    -> 64x128 -> 128x256 -> 256x512) via UpsampleRefineBlock, reaching img_size directly -- no
-    resize applied outside the decoder."""
+    """Shared decoder: four 2x upsampling stages (16x upsampling in total) and a 1x1 prediction conv."""
 
     def __init__(self, in_channels=128):
         super().__init__()
@@ -95,28 +91,15 @@ class SpatialGazeDecoder(nn.Module):
 
 
 class RecurrentGazeForecaster(nn.Module):
-    """Temporal self-attention over the Tp observed feature maps produces a single context summary;
-    a ConvLSTM is then unrolled for num_future_steps steps to produce one latent state per future
-    horizon, decoded into a heatmap by a single shared spatial decoder (paper Sections 3.3-3.4).
+    """Temporal self-attention over the observed feature maps, then a ConvLSTM rollout whose
+    states are decoded into one heatmap per future step by a shared spatial decoder.
 
-    future_rollout_mode:
-      'repeat': the context summary is re-fed unchanged at every future step; only the ConvLSTM's
-          own hidden/cell state evolves (h_1 = ConvLSTM(summary, h_0, c_0),
-          h_2 = ConvLSTM(summary, h_1, c_1), ...).
-      'residual' (paper's recurrent future gaze forecasting, Section 3.4): the latent state itself
-          evolves instead -- state_0 = context_summary,
-          (h_k, c_k) = ConvLSTM(state_{k-1}, h_{k-1}, c_{k-1}),
-          state_k = state_{k-1} + sigmoid(alpha_raw_k) * delta_proj(h_k),
-          decoded as D(state_k) instead of D(h_k). alpha_raw_k is a learned per-step scalar passed
-          through sigmoid to keep each step's update bounded in (0, 1) (the paper's alpha_k).
-
-    multi_depth_layers (default None): when the encoder is built with matching out_layers, this
-    decoder's input is (B, Tp, L, in_channels, Hp, Wp) -- an extra "level" axis of L tapped encoder
-    blocks, concatenated on the channel axis before the first projection -- instead of the default
-    (B, Tp, in_channels, Hp, Wp).
-
-    Returns (B, num_future_steps, 1, Hp*8, Wp*8) at img_size directly (SpatialGazeDecoder reaches
-    full resolution on its own; no external resize is applied by the caller)."""
+    Args:
+        multi_depth_layers: tapped encoder blocks; the input then has an extra level axis,
+            (B, Tp, L, in_channels, Hp, Wp), concatenated on the channel axis.
+        future_rollout_mode: 'repeat' feeds the context summary at every step; 'residual' evolves
+            the latent state, state_k = state_{k-1} + sigmoid(alpha_k) * delta_proj(h_k).
+    """
 
     def __init__(self, in_channels, hidden_channels=128, num_attn_layers=2, num_heads=4, max_T=32,
                  dropout=0.1, num_future_steps=3, convlstm_kernel_size=3,
@@ -149,9 +132,7 @@ class RecurrentGazeForecaster(nn.Module):
         self.output_conv = SpatialGazeDecoder(hidden_channels)
 
     def forward(self, tokens_seq):
-        """tokens_seq: (B, Tp, in_channels, Hp, Wp) if multi_depth_layers is None, else
-        (B, Tp, L, in_channels, Hp, Wp) with L == len(multi_depth_layers).
-        Returns (B, num_future_steps, 1, Hp*8, Wp*8)."""
+        """tokens_seq: (B, Tp, [L,] in_channels, Hp, Wp). Returns (B, num_future_steps, 1, 16*Hp, 16*Wp)."""
         if self.multi_depth_layers:
             B, Tp, L, C, Hp, Wp = tokens_seq.shape
             tokens_seq = tokens_seq.reshape(B, Tp, L * C, Hp, Wp)   # concat levels on the channel axis
@@ -188,4 +169,4 @@ class RecurrentGazeForecaster(nn.Module):
                 gate_k = torch.sigmoid(self.alpha_raw[k])
                 latent_state = latent_state + gate_k * residual_update
                 heatmaps.append(self.output_conv(latent_state))
-        return torch.stack(heatmaps, dim=1)   # (B, num_future_steps, 1, Hp*8, Wp*8)
+        return torch.stack(heatmaps, dim=1)   # (B, num_future_steps, 1, 16*Hp, 16*Wp)

@@ -1,4 +1,4 @@
-"""Dataset-agnostic scoring primitives: KL-divergence, CC, SIM, NSS, AUC-Judd, AUC-Borji."""
+"""Saliency metrics: KL divergence, CC, SIM, NSS, AUC-Judd, AUC-Borji."""
 import torch
 import torch.nn.functional as F
 from torch.utils.data import Subset
@@ -11,10 +11,7 @@ def _flatten_spatial(x):
 
 
 def kldiv(pred, gt, eps=_EPS):
-    """Forward KL divergence D_KL(gt || pred): both pred and gt are re-normalized to sum to 1 over
-    the spatial dimensions before the divergence is computed, so any positively-scaled input
-    (e.g. a gazemap scaled to [0,1] rather than a true probability distribution) is handled
-    correctly."""
+    """KL divergence D_KL(gt || pred); both maps are normalized to sum to 1 first."""
     pred, gt = _flatten_spatial(pred), _flatten_spatial(gt)
     B = pred.shape[0]
     pred = pred / (pred.reshape(B, -1).sum(dim=1).view(B, 1, 1) + eps)
@@ -56,10 +53,7 @@ def _minmax(s):
 
 
 def auc_judd(pred, fixation_mask, generator, jitter=True):
-    """AUC-Judd: jitter, min-max normalize, thresholds at the saliency values of the fixations
-    (descending), tp = i/N, fp = (pixels>=thr - i)/(Npix - N), then trapz(fp, tp).
-    pred, fixation_mask: (H, W) tensors on the same device. Returns a float, or nan without
-    fixations."""
+    """AUC-Judd. pred, fixation_mask: (H, W) tensors on the same device; nan without fixations."""
     s = pred.reshape(-1).double()
     f = fixation_mask.reshape(-1) > 0
     n_fix = int(f.sum())
@@ -80,10 +74,7 @@ def auc_judd(pred, fixation_mask, generator, jitter=True):
 
 
 def auc_borji(pred, fixation_mask, generator, n_splits=100, step=0.1):
-    """AUC-Borji: min-max normalize; for each of n_splits draw n_fix random pixels uniformly from
-    all pixels; thresholds = multiples of `step` from 0 up to 1, descending; tp = mean(S_fix >=
-    thr), fp = mean(S_rand >= thr); trapz per split, mean over splits. Returns a float, or nan when
-    there is <=1 fixation."""
+    """AUC-Borji over n_splits random negative sets; nan for <= 1 fixation."""
     s = pred.reshape(-1).double()
     f = fixation_mask.reshape(-1) > 0
     n_fix = int(f.sum())
@@ -105,7 +96,7 @@ def auc_borji(pred, fixation_mask, generator, n_splits=100, step=0.1):
 
 
 def subsample(dataset, limit):
-    """Evenly spaced subset of at most `limit` samples. limit=None/0 -> everything."""
+    """Evenly spaced subset of at most `limit` samples (None or 0: everything)."""
     if not limit or limit >= len(dataset):
         return dataset
     step = max(1, len(dataset) // limit)

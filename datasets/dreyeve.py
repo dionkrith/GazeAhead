@@ -25,9 +25,7 @@ def split_dir_for(data_root, mode):
 
 
 def _scan_video_dirs(split_dir):
-    """{video_id: sorted available frame numbers} from raw_frames/, {video_id: set(frame numbers)}
-    from gazemap_frames/ -- NOT intersected; gaze is checked by set membership wherever a caller
-    actually needs it."""
+    """Returns ({video_id: sorted camera frame numbers}, {video_id: set of gazemap frame numbers})."""
     camera_frames, gaze_frames = {}, {}
     if not os.path.isdir(split_dir):
         return camera_frames, gaze_frames
@@ -49,8 +47,7 @@ def _scan_video_dirs(split_dir):
 
 
 def scan_frames_and_gaze(data_root, mode):
-    """mode in {'train','val','test'}. train/val both read DReyeVE_training/training/, filtered by
-    video id against TRAIN_VAL_BOUNDARY; test reads DReyeVE_test/test/ wholly."""
+    """Like _scan_video_dirs for a split; train and val share DReyeVE_training/, divided at TRAIN_VAL_BOUNDARY."""
     split_dir = split_dir_for(data_root, mode)
     camera_frames, gaze_frames = _scan_video_dirs(split_dir)
     if mode not in ('train', 'val'):
@@ -70,8 +67,7 @@ def scan_frames_and_gaze(data_root, mode):
 
 
 class DReyeVEDataset(Dataset):
-    """8 context frames, grid-step-spaced across DR(eye)VE's native ~0.6s sampling interval -> one
-    gaze heatmap per horizon in step_offsets (grid-step units)."""
+    """Context frames at context_offsets -> one gaze heatmap per grid step in step_offsets (0.6 s per step)."""
 
     def __init__(self, data_root, split, context_offsets, step_offsets,
                  img_size=(256, 512), stride=1):

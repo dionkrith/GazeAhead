@@ -1,4 +1,4 @@
-"""Shared training loop for GazeAheadNetwork, used identically across BDD-A, TrafficGaze and DR(eye)VE."""
+"""Training loop shared by all datasets."""
 import os
 
 import torch
@@ -11,6 +11,7 @@ from models.gaze_model import GazeAheadNetwork
 
 
 def train(args, train_dataset, val_dataset):
+    """Trains GazeAheadNetwork; the best checkpoint by validation KL is saved to <out_dir>/forecaster_best.pt."""
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     amp_enabled = args.amp and device.type == 'cuda'
 
@@ -26,10 +27,10 @@ def train(args, train_dataset, val_dataset):
         img_size=tuple(args.img_size),
         freeze_encoder=True,
         hidden_channels=args.get('hidden_channels', 128),
-        temporal_attn_num_layers=args.get('temporal_attn_num_layers', 2),
-        temporal_attn_num_heads=args.get('temporal_attn_num_heads', 4),
-        temporal_attn_max_T=args.get('temporal_attn_max_T', 32),
-        temporal_attn_dropout=args.get('temporal_attn_dropout', 0.1),
+        temporal_attn_num_layers=args.temporal_attn_num_layers,
+        temporal_attn_num_heads=args.temporal_attn_num_heads,
+        temporal_attn_max_T=args.temporal_attn_max_T,
+        temporal_attn_dropout=args.temporal_attn_dropout,
         num_future_steps=num_future_steps,
         convlstm_kernel_size=args.get('convlstm_kernel_size', 3),
         multi_depth_layers=args.get('multi_depth_layers', None),
@@ -66,9 +67,6 @@ def train(args, train_dataset, val_dataset):
     checks_without_improvement = 0
     global_step = 0
 
-    # Whether checkpoint selection uses the AVERAGE KLdiv/CC across all K future steps (matching
-    # what saliency_loss_multi_step trains against) instead of only the last (longest-horizon)
-    # step.
     val_all_steps = args.get('val_all_steps', False)
 
     def run_validation():
@@ -86,8 +84,6 @@ def train(args, train_dataset, val_dataset):
                     val_kldivs.append(sum(step_kldivs) / K)
                     val_ccs.append(sum(step_ccs) / K)
                 else:
-                    # report on the LAST future step -- the one aligned with the model's own
-                    # reported horizon; the intermediate steps are a training-time regularizer.
                     out, gt = out[:, -1], gt[:, -1]
                     val_kldivs.append(kldiv(out, gt).item())
                     val_ccs.append(cc(out, gt).item())

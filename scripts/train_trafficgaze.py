@@ -1,3 +1,4 @@
+"""Trains GazeAheadNetwork on TrafficGaze (configs/trafficgaze.yaml)."""
 import os
 import sys
 

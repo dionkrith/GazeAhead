@@ -4,7 +4,7 @@ data_root: ./data/trafficgaze     # expects train.json/valid.json/test.json, tra
 out_dir: ./checkpoints/trafficgaze
 gazeahead_ckpt: ./checkpoints/trafficgaze_gazeahead_best.pt   # checkpoint to load for evaluation (see README pretrained checkpoints)
 
-context_offsets: [15, 13, 11, 9, 6, 4, 2, 0]   # same shape as BDD-A, 0.5s of context
-step_offsets: [15, 30, 45]   # 0.5s / 1.0s / 1.5s @ 30fps
+context_offsets: [15, 13, 11, 9, 6, 4, 2, 0]   # 8 context frames over 0.5 s of history
+step_offsets: [15, 30, 45]   # 0.5 s / 1.0 s / 1.5 s ahead @ 30 fps
 stride: 4
 batch_size: 4

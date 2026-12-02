@@ -85,9 +85,10 @@ def scan_split(root, split):
 
 
 class TrafficGazeDataset(Dataset):
-    """8 context frames, position-spaced to approximate 0.5s of observed history -> one gaze
-    heatmap per horizon in step_offsets. With native_eval=True, returns the native
-    720x1280 heatmap and binary fixation map instead (for evaluation)."""
+    """Context frames at context_offsets -> one gaze heatmap per frame offset in step_offsets.
+
+    With native_eval=True, returns the native 720x1280 heatmaps and fixation maps instead.
+    """
 
     def __init__(self, data_root, split, context_offsets, step_offsets,
                  img_size=(256, 512), stride=1, native_eval=False):

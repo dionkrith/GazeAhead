@@ -1,3 +1,4 @@
+"""Trains GazeAheadNetwork on BDD-A (configs/bdda.yaml)."""
 import os
 import sys
 

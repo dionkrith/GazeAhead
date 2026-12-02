@@ -1,9 +1,8 @@
 # Shared defaults, merged under each configs/<dataset>.yaml (that file's own values win on conflict).
 
 # ---- Paths ----
-vjepa2_dir: ../Drive-JEPA/navsim_v1/vjepa2   # path to V-JEPA2 inside Drive-JEPA's clone (see README setup) --
-                                              # NOT a pip install; models/encoder.py's docstring explains why
-checkpoint_path: ./checkpoints/vitl_merge_3dataset_e50.pt   # Drive-JEPA pretrained encoder checkpoint (see README setup)
+vjepa2_dir: ../Drive-JEPA/navsim_v1/vjepa2   # V-JEPA2 clone inside Drive-JEPA (see README)
+checkpoint_path: ./checkpoints/vitl_merge_3dataset_e50.pt   # Drive-JEPA pretrained encoder (see README)
 
 # ---- Context / horizon geometry ----
 img_size: [256, 512]
@@ -13,6 +12,10 @@ hidden_channels: 128           # decoder latent dimension
 convlstm_kernel_size: 3
 multi_depth_layers: [5, 11, 17, 23]   # encoder blocks whose outputs are fused; null = final layer only
 future_rollout_mode: residual   # 'repeat' or 'residual' -- see models/decoder.py
+temporal_attn_num_layers: 2     # temporal self-attention blocks
+temporal_attn_num_heads: 4
+temporal_attn_max_T: 32
+temporal_attn_dropout: 0.1
 
 # ---- LoRA ----
 use_lora: true

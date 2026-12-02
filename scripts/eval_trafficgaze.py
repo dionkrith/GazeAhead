@@ -23,9 +23,7 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 class TrafficGazeSingleHorizonTestDataset(Dataset):
-    """Built directly from scan_split()/an explicit horizon loop (not the training dataset class),
-    so this run's sample count matches exactly what a dedicated single-horizon evaluation at
-    eval_horizon would produce."""
+    """Test set indexed at a single eval_horizon (frame offset) instead of step_offsets."""
 
     def __init__(self, data_root, eval_horizon, context_offsets, img_size=(256, 512)):
         self.root = data_root
@@ -97,6 +95,10 @@ def evaluate(args, eval_horizon, limit=0):
         img_size=tuple(args.img_size),
         freeze_encoder=True,
         hidden_channels=args.get('hidden_channels', 128),
+        temporal_attn_num_layers=args.temporal_attn_num_layers,
+        temporal_attn_num_heads=args.temporal_attn_num_heads,
+        temporal_attn_max_T=args.temporal_attn_max_T,
+        temporal_attn_dropout=args.temporal_attn_dropout,
         num_future_steps=num_future_steps,
         convlstm_kernel_size=args.get('convlstm_kernel_size', 3),
         multi_depth_layers=args.get('multi_depth_layers', None),

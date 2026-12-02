@@ -31,9 +31,7 @@ def load_raw_gt(split_dir, video_id, ts):
 
 
 class BDDASingleHorizonTestDataset(Dataset):
-    """Same 8-frame context sampling as the training dataset, but indexed at one explicit
-    eval_horizon rather than step_offsets, so this run's sample count matches exactly what a
-    dedicated single-horizon evaluation at eval_horizon would produce."""
+    """Test set indexed at a single eval_horizon (frame offset) instead of step_offsets."""
 
     def __init__(self, data_root, eval_horizon, context_offsets, img_size=(256, 512)):
         self.eval_horizon = eval_horizon
@@ -106,6 +104,10 @@ def evaluate(args, eval_horizon, limit=0):
         img_size=tuple(args.img_size),
         freeze_encoder=True,
         hidden_channels=args.get('hidden_channels', 128),
+        temporal_attn_num_layers=args.temporal_attn_num_layers,
+        temporal_attn_num_heads=args.temporal_attn_num_heads,
+        temporal_attn_max_T=args.temporal_attn_max_T,
+        temporal_attn_dropout=args.temporal_attn_dropout,
         num_future_steps=num_future_steps,
         convlstm_kernel_size=args.get('convlstm_kernel_size', 3),
         multi_depth_layers=args.get('multi_depth_layers', None),
@@ -126,7 +128,7 @@ def evaluate(args, eval_horizon, limit=0):
     scorer = HeatmapScorer(native_size=G_EVAL)
     for clip, gt_raw in tqdm(loader, desc=f"Evaluating h={eval_horizon}"):
         clip, gt_raw = clip.to(device), gt_raw.to(device)
-        out = model(clip)   # (B, K, 1, H, W) -- all num_future_steps steps generated regardless
+        out = model(clip)   # (B, K, 1, H, W)
         assert out.shape[1] == num_future_steps, (
             f"expected {num_future_steps} rollout steps, got {out.shape[1]} -- gazeahead_ckpt and "
             f"step_offsets disagree"

@@ -1,3 +1,4 @@
+"""Trains GazeAheadNetwork on DR(eye)VE (configs/dreyeve.yaml)."""
 import os
 import sys
 
