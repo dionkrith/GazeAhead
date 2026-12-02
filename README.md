@@ -131,9 +131,7 @@ python scripts/train_trafficgaze.py
 python scripts/train_dreyeve.py
 ```
 
-Edit the corresponding `configs/*.yaml` to change hyperparameters, or pass
-`--config <path/to/other.yaml>` to use a different config file (`configs/base.yaml`'s shared
-defaults are always merged in from the same directory as whichever config file is loaded).
+Edit the corresponding `configs/*.yaml` to change hyperparameters.
 
 ## Pretrained checkpoints
 
