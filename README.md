@@ -169,9 +169,8 @@ python scripts/eval_dreyeve.py     --eval_horizon 1    # repeat with 2, 3
 Each script reports KL-divergence, CC and SIM. TrafficGaze additionally reports NSS, AUC-Judd
 and AUC-Borji.
 
-By default this evaluates the released checkpoint (`gazeahead_ckpt` in `configs/<dataset>.yaml`).
-To evaluate a model you trained, set `gazeahead_ckpt` to `<out_dir>/forecaster_best.pt`, the file
-training saves.
+By default this evaluates the released checkpoint (`eval_ckpt` in `configs/<dataset>.yaml`).
+To evaluate a model you trained, set `eval_ckpt` to the path of its checkpoint (saved under `train_out_dir`).
 
 ## Inference demo
 

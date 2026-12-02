@@ -11,7 +11,7 @@ from models.gaze_model import GazeAheadNetwork
 
 
 def train(args, train_dataset, val_dataset):
-    """Trains GazeAheadNetwork; the best checkpoint by validation KL is saved to <out_dir>/forecaster_best.pt."""
+    """Trains GazeAheadNetwork; the best checkpoint by validation KL is saved to <train_out_dir>/gazeahead_best.pt."""
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     amp_enabled = args.amp and device.type == 'cuda'
 
@@ -62,7 +62,7 @@ def train(args, train_dataset, val_dataset):
     scheduler = torch.optim.lr_scheduler.PolynomialLR(optimizer, total_iters=max_steps, power=1.0)
     scaler = torch.amp.GradScaler('cuda', enabled=amp_enabled)
 
-    os.makedirs(args.out_dir, exist_ok=True)
+    os.makedirs(args.train_out_dir, exist_ok=True)
     best_val_kldiv = float('inf')
     checks_without_improvement = 0
     global_step = 0
@@ -138,7 +138,7 @@ def train(args, train_dataset, val_dataset):
                 if val_kldiv < best_val_kldiv - args.min_delta:
                     best_val_kldiv = val_kldiv
                     checks_without_improvement = 0
-                    ckpt_path = os.path.join(args.out_dir, 'forecaster_best.pt')
+                    ckpt_path = os.path.join(args.train_out_dir, 'gazeahead_best.pt')
                     save_checkpoint(ckpt_path)
                     print(f"  New best val_kldiv={val_kldiv:.4f}, saved to {ckpt_path}")
                 else:

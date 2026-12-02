@@ -1,8 +1,8 @@
 # GazeAhead configuration for BDD-A. Shared defaults in configs/base.yaml.
 
-data_root: ./data/bdda                       # expects training/, validation/, test/ subfolders
-out_dir: ./checkpoints/bdda                  # where forecaster_best.pt is written during training
-gazeahead_ckpt: ./checkpoints/bdda_gazeahead_best.pt   # checkpoint to load for evaluation (see README pretrained checkpoints)
+data_root: ./data/bdda   # expects training/, validation/, test/ subfolders
+train_out_dir: ./checkpoints/bdda   # where gazeahead_best.pt is written during training
+eval_ckpt: ./checkpoints/bdda_gazeahead_best.pt   # checkpoint to load for evaluation (see README pretrained checkpoints)
 
 context_offsets: [15, 13, 11, 9, 6, 4, 2, 0]   # 8 context frames over 0.5 s of history
 step_offsets: [15, 30, 45]   # 0.5 s / 1.0 s / 1.5 s ahead @ 30 fps

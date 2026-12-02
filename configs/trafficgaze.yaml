@@ -1,8 +1,8 @@
 # GazeAhead configuration for TrafficGaze. Shared defaults in configs/base.yaml.
 
 data_root: ./data/trafficgaze     # expects train.json/valid.json/test.json, trafficframe/, fixdata/
-out_dir: ./checkpoints/trafficgaze
-gazeahead_ckpt: ./checkpoints/trafficgaze_gazeahead_best.pt   # checkpoint to load for evaluation (see README pretrained checkpoints)
+train_out_dir: ./checkpoints/trafficgaze
+eval_ckpt: ./checkpoints/trafficgaze_gazeahead_best.pt   # checkpoint to load for evaluation (see README pretrained checkpoints)
 
 context_offsets: [15, 13, 11, 9, 6, 4, 2, 0]   # 8 context frames over 0.5 s of history
 step_offsets: [15, 30, 45]   # 0.5 s / 1.0 s / 1.5 s ahead @ 30 fps

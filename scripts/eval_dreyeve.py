@@ -118,7 +118,7 @@ def evaluate(args, eval_horizon, limit=0):
         lora_dropout=args.lora_dropout,
     ).to(device)
 
-    ckpt = torch.load(args.gazeahead_ckpt, map_location=device)
+    ckpt = torch.load(args.eval_ckpt, map_location=device)
     model.forecaster.load_state_dict(ckpt["forecaster_state_dict"])
     if args.use_lora:
         from peft import set_peft_model_state_dict
@@ -130,7 +130,7 @@ def evaluate(args, eval_horizon, limit=0):
         clip, gt_raw = clip.to(device), gt_raw.to(device)
         out = model(clip)
         assert out.shape[1] == num_future_steps, (
-            f"expected {num_future_steps} rollout steps, got {out.shape[1]} -- gazeahead_ckpt and "
+            f"expected {num_future_steps} rollout steps, got {out.shape[1]} -- eval_ckpt and "
             f"step_offsets disagree"
         )
         out = torch.sigmoid(out[:, step_index])
@@ -139,7 +139,7 @@ def evaluate(args, eval_horizon, limit=0):
     scorer.report(f"GazeAhead DR(eye)VE h={eval_horizon} test (step {step_index} of {num_future_steps}-step checkpoint)",
                   pred_native_size=tuple(args.img_size))
     if args.output:
-        scorer.write(args.output, [f"gazeahead_ckpt: {args.gazeahead_ckpt}", f"data_root: {args.data_root}",
+        scorer.write(args.output, [f"eval_ckpt: {args.eval_ckpt}", f"data_root: {args.data_root}",
                                     f"eval_horizon: {eval_horizon}", f"step_offsets: {step_offsets}"])
 
 
