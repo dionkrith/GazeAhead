@@ -57,8 +57,8 @@ In `configs/base.yaml`, set `vjepa2_dir` to the path of V-JEPA2 inside that clon
 
 Install both sets of dependencies:
 ```bash
+cd GazeAhead && pip install -r requirements.txt && cd ..
 cd Drive-JEPA/navsim_v1/vjepa2 && pip install -r requirements.txt && cd -
-cd GazeAhead && pip install -r requirements.txt
 ```
 
 Download the pretrained encoder checkpoint (V-JEPA2's ViT-L architecture, with weights released
@@ -147,15 +147,15 @@ Trained forecaster checkpoints are available on the [Releases page](../../releas
 
 Download a checkpoint:
 ```bash
-curl -L -o checkpoints/bdda_gazeahead_best.pt https://github.com/dionkrith/GazeAhead/releases/download/checkpoints/bdda_gazeahead_best.pt
+curl -fL -o checkpoints/bdda_gazeahead_best.pt https://github.com/dionkrith/GazeAhead/releases/download/checkpoints/bdda_gazeahead_best.pt
 ```
 
 ```bash
-curl -L -o checkpoints/trafficgaze_gazeahead_best.pt https://github.com/dionkrith/GazeAhead/releases/download/checkpoints/trafficgaze_gazeahead_best.pt
+curl -fL -o checkpoints/trafficgaze_gazeahead_best.pt https://github.com/dionkrith/GazeAhead/releases/download/checkpoints/trafficgaze_gazeahead_best.pt
 ```
 
 ```bash
-curl -L -o checkpoints/dreyeve_gazeahead_best.pt https://github.com/dionkrith/GazeAhead/releases/download/checkpoints/dreyeve_gazeahead_best.pt
+curl -fL -o checkpoints/dreyeve_gazeahead_best.pt https://github.com/dionkrith/GazeAhead/releases/download/checkpoints/dreyeve_gazeahead_best.pt
 ```
 
 ## Evaluation
@@ -170,6 +170,10 @@ python scripts/eval_dreyeve.py     --eval_horizon 1    # repeat with 2, 3
 
 Each script reports KL-divergence, CC and SIM. TrafficGaze additionally reports NSS, AUC-Judd
 and AUC-Borji.
+
+By default this evaluates the released checkpoint (`gazeahead_ckpt` in `configs/<dataset>.yaml`).
+To evaluate a model you trained, set `gazeahead_ckpt` to `<out_dir>/forecaster_best.pt`, the file
+training saves.
 
 ## Inference demo
 
