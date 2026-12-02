@@ -44,7 +44,7 @@ conda activate gazeahead
 
 Clone this repository:
 ```bash
-git clone <this-repo-url>
+git clone https://github.com/dionkrith/GazeAhead.git
 ```
 
 Clone Drive-JEPA (bundles the V-JEPA2 version this repository uses, under `navsim_v1/vjepa2`):
